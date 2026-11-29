@@ -10,7 +10,7 @@ import (
 )
 
 var (
-	AES_KEY = []byte("0123456789abcdef")
+	AES_KEY = []byte("0123456789abcdef0123456789abcdef")
 	port    = "12341" // default port
 	server  = "127.0.0.1"
 )
@@ -46,8 +46,14 @@ func Send(client *libcovertdns.DNSClient, payload RequestPayload, wg *sync.WaitG
 		wg.Done()
 		return
 	}
+	encrypted_payload, err := libcovertdns.EncryptPayload(base64bytes, AES_KEY)
+	if err != nil {
+		log.Println("Error encrypting payload:", err)
+		wg.Done()
+		return
+	}
 
-	_base64Resp, err := client.Send(base64bytes)
+	_base64Resp, err := client.Send(encrypted_payload)
 	if err != nil {
 		log.Println("Error sending DNS query:", err)
 		wg.Done()

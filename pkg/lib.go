@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	LOG_LEVEL                  = slog.LevelDebug
+	DEFAULT_LOG_LEVEL          = slog.LevelDebug
 	MSG_BUFFER_CAPACITY        = 2048
 	MaxTXTRecordSize           = 60
 	SERVER_ANSWER_CHUNK_LENGTH = 10
@@ -44,6 +44,24 @@ type DNSServer struct {
 	slog *slog.Logger
 }
 
+func GetLogLevel(key string, defaultVal slog.Level) slog.Level {
+	if val, ok := os.LookupEnv(key); ok {
+		switch val {
+		case "debug":
+			return slog.LevelDebug
+		case "info":
+			return slog.LevelInfo
+		case "warn":
+			return slog.LevelWarn
+		case "error":
+			return slog.LevelError
+		default:
+			return defaultVal
+		}
+	}
+	return defaultVal
+}
+
 // NewDNSServer creates a new DNSServer object and returns it.
 // By the time the function returns, the server is already listening on the specified port.
 func NewDNSServer(port string, _logger *slog.Logger) (*DNSServer, error) {
@@ -57,7 +75,8 @@ func NewDNSServer(port string, _logger *slog.Logger) (*DNSServer, error) {
 	}
 	var _lgr *slog.Logger
 	if _logger == nil {
-		_lgr = slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: LOG_LEVEL}))
+		logLevel := GetLogLevel("LOG_LEVEL", DEFAULT_LOG_LEVEL)
+		_lgr = slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: logLevel}))
 	} else {
 		_lgr = _logger
 	}
@@ -393,7 +412,8 @@ func NewDNSClient(address, port string, _handshakeTries, _maxDelayBetweenRequest
 	}
 	var _lgr *slog.Logger
 	if _logger == nil {
-		_lgr = slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: LOG_LEVEL}))
+		logLevel := GetLogLevel("LOG_LEVEL", DEFAULT_LOG_LEVEL)
+		_lgr = slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: logLevel}))
 	} else {
 		_lgr = _logger
 	}

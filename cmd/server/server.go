@@ -12,7 +12,7 @@ import (
 	libcovertdns "github.com/dimeko/covert-dns/pkg"
 )
 
-var AES_KEY = []byte("0123456789abcdef")
+var AES_KEY = []byte("0123456789abcdef0123456789abcdef") // 32 bytes for AES-256
 
 type SliceItem struct {
 	Item string `json:"item"`
@@ -59,7 +59,11 @@ func main() {
 	go _srv.Handle(
 		func(payload []byte) ([]byte, error) {
 			// log.Printf("Received payload: %s\n", payload)
-			_req, err := libcovertdns.Decode64[RequestPayload](payload)
+			decrypted_payload, err := libcovertdns.DecryptPayload(payload, AES_KEY)
+			if err != nil {
+				return nil, fmt.Errorf("Error decrypting payload: %s", err.Error())
+			}
+			_req, err := libcovertdns.Decode64[RequestPayload](decrypted_payload)
 			if err != nil {
 				return nil, fmt.Errorf("Error decoding payload: %s", err.Error())
 			}
