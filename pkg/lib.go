@@ -15,10 +15,10 @@ import (
 const (
 	DEFAULT_LOG_LEVEL          = slog.LevelDebug
 	MSG_BUFFER_CAPACITY        = 2048
-	MaxTXTRecordSize           = 60
+	MAX_TXT_RECORD_SIZE        = 60
 	SERVER_ANSWER_CHUNK_LENGTH = 10
-	HandshakeRequestOpCode     = 2
-	HandshakeResponseOpCode    = 3
+	HANDSHAKE_REQUEST_OPCODE   = 2
+	HANDSHAKE_RESPONSE_OPCODE  = 3
 )
 
 // DNSServer struct is used to create a DNS server that listens on a specific port.
@@ -30,7 +30,7 @@ type DNSServer struct {
 	port string
 
 	// The maximum number of answers that can be sent in a single response.
-	// This number must fit inside the client response buffer which by default is
+	// This number must fit inside thed client response buffer which by default is
 	// 1024 bytes
 	maxAnswersPerResponse int
 
@@ -95,9 +95,9 @@ func (_srv *DNSServer) Close() error {
 }
 
 // The _handShakeResponse function is a helper function that sends a handshake response to the client.
-// The handshake response is identified by the OpCode that is equal to HandshakeResponseOpCode.
+// The handshake response is identified by the OpCode that is equal to HANDSHAKE_RESPONSE_OPCODE.
 func (_srv *DNSServer) _handShakeResponse(_msg dnsmessage.Message, addr *net.UDPAddr) error {
-	if _msg.Header.OpCode != HandshakeRequestOpCode {
+	if _msg.Header.OpCode != HANDSHAKE_REQUEST_OPCODE {
 		return fmt.Errorf("not a handshake request")
 	}
 	// Construct the handshake response message
@@ -105,7 +105,7 @@ func (_srv *DNSServer) _handShakeResponse(_msg dnsmessage.Message, addr *net.UDP
 		Header: dnsmessage.Header{
 			ID:       1,
 			Response: true,
-			OpCode:   HandshakeResponseOpCode,
+			OpCode:   HANDSHAKE_RESPONSE_OPCODE,
 		},
 		Questions: []dnsmessage.Question{},
 		Answers:   []dnsmessage.Resource{},
@@ -343,10 +343,10 @@ func (_srv *DNSServer) _base64ToMultipleAnswersOfOneTxtRecord(_inb64String strin
 	_answerList := []dnsmessage.Resource{}
 
 	var _chunks int
-	if len(_base64String)%MaxTXTRecordSize > 0 {
-		_chunks = len(_base64String)/MaxTXTRecordSize + 1
+	if len(_base64String)%MAX_TXT_RECORD_SIZE > 0 {
+		_chunks = len(_base64String)/MAX_TXT_RECORD_SIZE + 1
 	} else {
-		_chunks = len(_base64String) / MaxTXTRecordSize
+		_chunks = len(_base64String) / MAX_TXT_RECORD_SIZE
 	}
 
 	var _tmpString string
@@ -357,10 +357,10 @@ func (_srv *DNSServer) _base64ToMultipleAnswersOfOneTxtRecord(_inb64String strin
 			_class = dnsmessage.ClassANY
 		} else {
 			if j == _chunks {
-				_tmpString = _base64String[(j-1)*MaxTXTRecordSize:]
+				_tmpString = _base64String[(j-1)*MAX_TXT_RECORD_SIZE:]
 				_class = dnsmessage.ClassCSNET
 			} else {
-				_tmpString = _base64String[(j-1)*MaxTXTRecordSize : j*MaxTXTRecordSize]
+				_tmpString = _base64String[(j-1)*MAX_TXT_RECORD_SIZE : j*MAX_TXT_RECORD_SIZE]
 				_class = dnsmessage.ClassINET
 			}
 		}
@@ -440,10 +440,10 @@ func (_dnsc *DNSClient) QuestionMessageAssembler(_inb64String string) ([]dnsmess
 	_questionList := []dnsmessage.Question{}
 
 	var _chunks int
-	if len(_base64String)%MaxTXTRecordSize > 0 {
-		_chunks = len(_base64String)/MaxTXTRecordSize + 1
+	if len(_base64String)%MAX_TXT_RECORD_SIZE > 0 {
+		_chunks = len(_base64String)/MAX_TXT_RECORD_SIZE + 1
 	} else {
-		_chunks = len(_base64String) / MaxTXTRecordSize
+		_chunks = len(_base64String) / MAX_TXT_RECORD_SIZE
 	}
 	var _tmpString string
 	_class := dnsmessage.ClassINET
@@ -454,10 +454,10 @@ func (_dnsc *DNSClient) QuestionMessageAssembler(_inb64String string) ([]dnsmess
 			_class = dnsmessage.ClassANY
 		} else {
 			if j == _chunks {
-				_tmpString = _base64String[(j-1)*MaxTXTRecordSize:]
+				_tmpString = _base64String[(j-1)*MAX_TXT_RECORD_SIZE:]
 				_class = dnsmessage.ClassCSNET
 			} else {
-				_tmpString = _base64String[(j-1)*MaxTXTRecordSize : j*MaxTXTRecordSize]
+				_tmpString = _base64String[(j-1)*MAX_TXT_RECORD_SIZE : j*MAX_TXT_RECORD_SIZE]
 				_class = dnsmessage.ClassINET
 			}
 		}
@@ -509,7 +509,7 @@ func (_dnsc *DNSClient) _handShakeRequest() error {
 	query := dnsmessage.Message{
 		Header: dnsmessage.Header{
 			ID:               1,
-			OpCode:           HandshakeRequestOpCode,
+			OpCode:           HANDSHAKE_REQUEST_OPCODE,
 			RecursionDesired: true,
 			Response:         false,
 		},
@@ -551,7 +551,7 @@ O:
 				return err
 			}
 
-			if _header.OpCode == HandshakeResponseOpCode {
+			if _header.OpCode == HANDSHAKE_RESPONSE_OPCODE {
 				return nil
 			}
 		}
